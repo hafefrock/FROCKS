@@ -1,0 +1,10 @@
+{
+  "name": "frocks-3d",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Karakter 3D FROCKS (Three.js) untuk video (Remotion) dan game",
+  "dependencies": {
+    "three": "0.169.0"
+  }
+}
