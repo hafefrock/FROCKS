@@ -8,6 +8,11 @@
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: radial-gradient(ellipse at 50% 60%, #d9d4c8, #8f8a7d); }
   canvas { display: block; touch-action: none; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; justify-content: center;
+         padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
+  #bar button { padding: 10px 18px; border: 0; border-radius: 10px; font: 600 14px system-ui, sans-serif;
+                background: rgba(255,255,255,.75); color: #222; }
+  #bar button.on { background: #1d1d1f; color: #fff; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -17,11 +22,12 @@
 </script>
 </head>
 <body>
+<div id="bar"><button data-m="diam" class="on">Diam</button><button data-m="jalan">Jalan</button><button data-m="lambai">Lambai</button></div>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createFrocks } from '../karakter/frocks.js';
+import { createFrocks } from '../karakter/index.js';
 
 // 1. RENDERER & SCENE (100% TANPA BACKGROUND)
 // =====================================================
@@ -86,10 +92,20 @@ scene.add(rimLight);
 const frocks = createFrocks();
 scene.add(frocks.group);
 
+let mode = 'diam';
+document.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => {
+  mode = b.dataset.m;
+  frocks.resetPose();
+  document.querySelectorAll('[data-m]').forEach((x) => x.classList.toggle('on', x === b));
+});
+
 const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
-  frocks.update(clock.getElapsedTime());
+  const t = clock.getElapsedTime();
+  frocks.update(t);
+  if (mode === 'jalan') frocks.jalan(t * 6);
+  else if (mode === 'lambai') frocks.lambai(t);
   controls.update();
   renderer.render(scene, camera);
 }
@@ -102,4 +118,4 @@ window.addEventListener('resize', () => {
 });
 </script>
 </body>
-  </html>
+</html>
