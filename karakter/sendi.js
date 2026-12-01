@@ -188,11 +188,15 @@ export function pasangSendi(frocks) {
     sendi.sikuKanan.rotation.x = -0.3 * k;
   }
 
-  // Melambai dengan lengan kanan karakter (sisi kiri layar saat karakter menghadap kamera).
-  function lambai(t) {
-    sendi.bahuKanan.rotation.z = -2.45;
-    sendi.sikuKanan.rotation.x = -0.35;
-    sendi.sikuKanan.rotation.z = Math.sin(t * 9) * 0.5;
+  // Melambai menyapa: siku setinggi bahu, lengan bawah tegak di samping kepala, lalu
+  // lengan berayun ke kiri dan kanan. sisi = 'kanan' (default, sisi kiri layar) atau 'kiri'.
+  function lambai(t, sisi = 'kanan') {
+    const sg = sisi === 'kiri' ? -1 : 1;
+    const ayun = Math.sin(t * 11);
+    const bahu = sendi['bahu' + (sg > 0 ? 'Kanan' : 'Kiri')];
+    const siku = sendi['siku' + (sg > 0 ? 'Kanan' : 'Kiri')];
+    bahu.rotation.set(-1.2, 0.22 * ayun * sg, -0.9 * sg);
+    siku.rotation.set(-1.9, 0, 0.2 * ayun * sg);
   }
 
   return { ...frocks, sendi, jalan, lambai, resetPose, parts: { ...frocks.parts, ...sendi } };

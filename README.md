@@ -57,7 +57,7 @@ Fungsi siap pakai (semuanya murni dari argumen, tanpa jam):
 
 ```js
 frocks.jalan(fase, kekuatan = 1);  // berjalan di tempat; fase dalam radian, mis. detik * 6
-frocks.lambai(t);                  // lambaikan lengan kanan karakter
+frocks.lambai(t, sisi = 'kanan');   // melambai menyapa; sisi 'kanan' atau 'kiri'
 frocks.resetPose();                // kembalikan semua sendi ke pose diam
 ```
 
