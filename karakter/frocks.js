@@ -585,4 +585,408 @@ export function createFrocks() {
     // Iris cokelat gelap + Pupil hitam di tengah
     const irisGeo = new THREE.SphereGeometry(0.0115, 22, 22);
     irisGeo.scale(0.96, 1.06, 0.34);
-    const iris = new THREE.Mesh(irisGeo, eyeIrisMat)
+    const iris = new THREE.Mesh(irisGeo, eyeIrisMat);
+    iris.position.set(-side * 0.0032, 0.0022, 0.0100);
+    eyeSocket.add(iris);
+
+    const pupilGeo = new THREE.SphereGeometry(0.0068, 18, 18);
+    pupilGeo.scale(0.96, 1.04, 0.30);
+    const pupil = new THREE.Mesh(pupilGeo, eyePupilMat);
+    pupil.position.set(-side * 0.0032, 0.0022, 0.0116);
+    eyeSocket.add(pupil);
+
+    // Kelopak mata (kulit manusia) untuk animasi kedip
+    const lidGeo = new THREE.SphereGeometry(0.0205, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.55);
+    lidGeo.scale(1.05, 1.08, 0.68);
+    const lid = new THREE.Mesh(lidGeo, skinMat);
+    lid.rotation.x = -0.78;
+    eyeSocket.add(lid);
+    eyelids.push(lid);
+
+    // Alis tebal
+    const browShape = new THREE.Shape();
+    const bw = 0.023;
+    const bh = 0.0060;
+    const br = 0.0022;
+    browShape.moveTo(-bw + br, -bh);
+    browShape.lineTo(bw - br, -bh);
+    browShape.quadraticCurveTo(bw, -bh, bw, -bh + br);
+    browShape.lineTo(bw, bh - br);
+    browShape.quadraticCurveTo(bw, bh, bw - br, bh);
+    browShape.lineTo(-bw + br, bh);
+    browShape.quadraticCurveTo(-bw, bh, -bw, bh - br);
+    browShape.lineTo(-bw, -bh + br);
+    browShape.quadraticCurveTo(-bw, -bh, -bw + br, -bh);
+
+    const browGeo = new THREE.ExtrudeGeometry(browShape, {
+      depth: 0.0055,
+      bevelEnabled: true,
+      bevelThickness: 0.0012,
+      bevelSize: 0.0009,
+      bevelSegments: 2
+    });
+    browGeo.rotateZ(-side * 0.05);
+    browGeo.translate(eyeX + side * 0.001, eyeY + 0.0125, 0);
+    projectGeometryOnHead(browGeo, 0.0022);
+    headGroup.add(new THREE.Mesh(browGeo, featureBlackMat));
+  });
+
+  // Mulut
+  const mouthShape = new THREE.Shape();
+  const mw = 0.0145;
+  const mh = 0.0017;
+  mouthShape.moveTo(-mw, -mh);
+  mouthShape.lineTo(mw, -mh);
+  mouthShape.quadraticCurveTo(mw + mh, 0, mw, mh);
+  mouthShape.lineTo(-mw, mh);
+  mouthShape.quadraticCurveTo(-mw - mh, 0, -mw, -mh);
+
+  const mouthGeo = new THREE.ExtrudeGeometry(mouthShape, {
+    depth: 0.0025,
+    bevelEnabled: false,
+    curveSegments: 12
+  });
+  mouthGeo.translate(0, -0.057, -0.001);
+  projectGeometryOnHead(mouthGeo, 0.0008);
+  headGroup.add(new THREE.Mesh(mouthGeo, featureBlackMat));
+
+  // -----------------------------------------------------
+  // B. LEHER PENDEK BEROTOT
+  // -----------------------------------------------------
+  const neck = createLoftedLimb([
+    { pos: [0, 1.365, -0.002], rx: 0.104, rz: 0.088 },
+    { pos: [0, 1.408,  0.003], rx: 0.075, rz: 0.072 },
+    { pos: [0, 1.458,  0.007], rx: 0.067, rz: 0.066 },
+    { pos: [0, 1.515,  0.010], rx: 0.065, rz: 0.066 }
+  ], 32, skinMat);
+  character.add(neck);
+
+  // -----------------------------------------------------
+  // C. TORSO KAOS HITAM + TULISAN "FROCKS" BESAR DI DADA
+  // -----------------------------------------------------
+  const torsoGroup = new THREE.Group();
+  character.add(torsoGroup);
+
+  (function buildTorso() {
+    const rSegs = 64;
+    const hSegs = 40;
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+
+    const yMin = 0.865;
+    const yMax = 1.425;
+
+    for (let ih = 0; ih <= hSegs; ih++) {
+      const t = ih / hSegs;
+      const y = yMin + t * (yMax - yMin);
+      const spineZ = Math.sin((t - 0.35) * Math.PI) * 0.012;
+
+      let rx = 0.160;
+      let rz = 0.112;
+
+      if (t < 0.06) {
+        rx = 0.165;
+        rz = 0.115;
+      } else if (t < 0.42) {
+        const wt = (t - 0.06) / 0.36;
+        rx = 0.160 - Math.sin(wt * Math.PI * 0.85) * 0.014;
+        rz = 0.112 - Math.sin(wt * Math.PI * 0.85) * 0.008;
+      } else if (t < 0.82) {
+        const ct = (t - 0.42) / 0.40;
+        rx = 0.148 + Math.pow(ct, 0.78) * 0.052;
+        rz = 0.105 + Math.sin(ct * Math.PI * 0.75) * 0.026;
+      } else {
+        const st = (t - 0.82) / 0.18;
+        rx = 0.200 * (1 - Math.pow(st, 1.35) * 0.56);
+        rz = 0.122 * (1 - Math.pow(st, 1.35) * 0.38);
+      }
+
+      for (let ir = 0; ir <= rSegs; ir++) {
+        const u = ir / rSegs;
+        // u=0.0 di belakang (-Z), u=0.25 di kiri layar (-X), u=0.50 di tengah depan (+Z), u=0.75 di kanan layar (+X)
+        // Sehingga tulisan "FROCKS" pada u=0.50 terbaca normal dari kiri ke kanan!
+        const angle = Math.PI * 1.5 - u * Math.PI * 2;
+        const cosA = Math.cos(angle);
+        const sinA = Math.sin(angle);
+
+        let x = cosA * rx;
+        let z = spineZ + sinA * rz;
+
+        if (sinA > 0 && t > 0.48 && t < 0.86) {
+          const pecHeight = Math.sin(((t - 0.48) / 0.38) * Math.PI);
+          const pecSide = Math.sin(Math.abs(cosA) * Math.PI);
+          z += pecHeight * pecSide * 0.015;
+        }
+
+        if (sinA < 0 && t > 0.45 && t < 0.86) {
+          const backH = Math.sin(((t - 0.45) / 0.41) * Math.PI);
+          const scapSide = Math.sin(Math.abs(cosA) * Math.PI);
+          z -= backH * scapSide * 0.010;
+        }
+
+        if (t > 0.03 && t < 0.38) {
+          const fold = Math.sin(angle * 6 + t * 9) * 0.002 * (1 - t / 0.38);
+          x += cosA * fold;
+          z += sinA * fold;
+        }
+
+        let localY = y;
+        if (t > 0.87 && sinA > 0) {
+          const scoop = (t - 0.87) / 0.13;
+          localY -= sinA * scoop * 0.028;
+        }
+
+        positions.push(x, localY, z);
+        uvs.push(u, t);
+      }
+    }
+
+    const stride = rSegs + 1;
+    for (let ih = 0; ih < hSegs; ih++) {
+      for (let ir = 0; ir < rSegs; ir++) {
+        const a = ih * stride + ir;
+        const b = a + 1;
+        const c = (ih + 1) * stride + ir;
+        const d = c + 1;
+        // Winding outward untuk arah angle menurun (1.5*PI - u*2*PI)
+        indices.push(a, b, c);
+        indices.push(b, d, c);
+      }
+    }
+
+    const torsoGeo = new THREE.BufferGeometry();
+    torsoGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    torsoGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    torsoGeo.setIndex(indices);
+    torsoGeo.computeVertexNormals();
+
+    const torsoMesh = new THREE.Mesh(torsoGeo, shirtTorsoMat);
+    torsoMesh.castShadow = true;
+    torsoMesh.receiveShadow = true;
+    torsoGroup.add(torsoMesh);
+  })();
+
+  const collarGeo = new THREE.TorusGeometry(0.083, 0.0095, 16, 38);
+  const collar = new THREE.Mesh(collarGeo, shirtMat);
+  collar.rotation.x = Math.PI / 2 + 0.23;
+  collar.position.set(0, 1.402, 0.012);
+  collar.scale.set(1.06, 0.98, 1.0);
+  torsoGroup.add(collar);
+
+  const shirtHem = createLoftedLimb([
+    { pos: [0, 0.863, -0.008], rx: 0.166, rz: 0.116 },
+    { pos: [0, 0.876, -0.008], rx: 0.165, rz: 0.115 }
+  ], 48, shirtMat);
+  torsoGroup.add(shirtHem);
+
+  // -----------------------------------------------------
+  // D. LENGAN ANATOMIS & TANGAN TERBUKA RILEKS
+  // -----------------------------------------------------
+  [-1, 1].forEach((side) => {
+    const sleeve = createLoftedLimb([
+      { pos: [side * 0.242, 1.152, -0.002], rx: 0.063, rz: 0.064, tiltZ: side * 0.28 },
+      { pos: [side * 0.232, 1.188, -0.001], rx: 0.062, rz: 0.063, tiltZ: side * 0.28 },
+      { pos: [side * 0.208, 1.270,  0.001], rx: 0.067, rz: 0.068, tiltZ: side * 0.34 },
+      { pos: [side * 0.175, 1.342,  0.003], rx: 0.072, rz: 0.076, tiltZ: side * 0.42 },
+      { pos: [side * 0.138, 1.368,  0.004], rx: 0.062, rz: 0.072, tiltZ: side * 0.52 }
+    ], 30, shirtMat, true);
+    character.add(sleeve);
+
+    const arm = createLoftedLimb([
+      { pos: [side * 0.226, 0.842, 0.025], rx: 0.024, rz: 0.031 },
+      { pos: [side * 0.231, 0.895, 0.020], rx: 0.034, rz: 0.036 },
+      { pos: [side * 0.240, 0.985, 0.011], rx: 0.046, rz: 0.047 },
+      { pos: [side * 0.242, 1.055, 0.001], rx: 0.044, rz: 0.046 },
+      { pos: [side * 0.233, 1.135, 0.000], rx: 0.050, rz: 0.053 },
+      { pos: [side * 0.218, 1.205, 0.000], rx: 0.052, rz: 0.054 }
+    ], 30, skinMat, true);
+    character.add(arm);
+
+    const handGroup = new THREE.Group();
+    handGroup.position.set(side * 0.226, 0.840, 0.025);
+    handGroup.rotation.y = -side * 0.10;
+    handGroup.rotation.z = -side * 0.05;
+    character.add(handGroup);
+
+    const palm = createLoftedLimb([
+      { pos: [0, -0.074, 0.002], rx: 0.012, rz: 0.033 },
+      { pos: [0, -0.048, 0.003], rx: 0.016, rz: 0.037 },
+      { pos: [0, -0.016, 0.002], rx: 0.020, rz: 0.035 },
+      { pos: [0,  0.005, 0.000], rx: 0.023, rz: 0.031 }
+    ], 26, skinMat, true);
+    handGroup.add(palm);
+
+    const thenar = new THREE.Mesh(new THREE.SphereGeometry(0.015, 14, 14), skinMat);
+    thenar.scale.set(0.75, 1.45, 0.85);
+    thenar.position.set(-side * 0.008, -0.028, 0.022);
+    handGroup.add(thenar);
+
+    const fingerSpecs = [
+      { z:  0.025, len1: 0.031, len2: 0.022, len3: 0.016, r: 0.0082, curl1: 0.10, curl2: 0.14, curl3: 0.12 },
+      { z:  0.008, len1: 0.035, len2: 0.025, len3: 0.017, r: 0.0085, curl1: 0.14, curl2: 0.18, curl3: 0.16 },
+      { z: -0.009, len1: 0.032, len2: 0.023, len3: 0.016, r: 0.0081, curl1: 0.18, curl2: 0.22, curl3: 0.18 },
+      { z: -0.025, len1: 0.024, len2: 0.018, len3: 0.014, r: 0.0071, curl1: 0.22, curl2: 0.26, curl3: 0.20 }
+    ];
+
+    fingerSpecs.forEach((f) => {
+      const j1 = new THREE.Group();
+      j1.position.set(0, -0.071, f.z);
+      j1.rotation.z = -side * f.curl1;
+      handGroup.add(j1);
+
+      const s1 = new THREE.Mesh(new THREE.CapsuleGeometry(f.r, f.len1, 6, 12), skinMat);
+      s1.position.set(0, -f.len1 * 0.5, 0);
+      s1.castShadow = true;
+      j1.add(s1);
+
+      const j2 = new THREE.Group();
+      j2.position.set(0, -f.len1, 0);
+      j2.rotation.z = -side * f.curl2;
+      j1.add(j2);
+
+      const s2 = new THREE.Mesh(new THREE.CapsuleGeometry(f.r * 0.9, f.len2, 6, 12), skinMat);
+      s2.position.set(0, -f.len2 * 0.5, 0);
+      s2.castShadow = true;
+      j2.add(s2);
+
+      const j3 = new THREE.Group();
+      j3.position.set(0, -f.len2, 0);
+      j3.rotation.z = -side * f.curl3;
+      j2.add(j3);
+
+      const s3 = new THREE.Mesh(new THREE.CapsuleGeometry(f.r * 0.8, f.len3, 6, 12), skinMat);
+      s3.position.set(0, -f.len3 * 0.5, 0);
+      s3.castShadow = true;
+      j3.add(s3);
+    });
+
+    const thumbJ1 = new THREE.Group();
+    thumbJ1.position.set(-side * 0.006, -0.024, 0.030);
+    thumbJ1.rotation.x = 0.24;
+    thumbJ1.rotation.z = -side * 0.16;
+    handGroup.add(thumbJ1);
+
+    const tSeg1 = new THREE.Mesh(new THREE.CapsuleGeometry(0.0098, 0.025, 6, 12), skinMat);
+    tSeg1.position.set(0, -0.0125, 0);
+    tSeg1.castShadow = true;
+    thumbJ1.add(tSeg1);
+
+    const thumbJ2 = new THREE.Group();
+    thumbJ2.position.set(0, -0.025, 0);
+    thumbJ2.rotation.z = -side * 0.10;
+    thumbJ1.add(thumbJ2);
+
+    const tSeg2 = new THREE.Mesh(new THREE.CapsuleGeometry(0.0086, 0.020, 6, 12), skinMat);
+    tSeg2.position.set(0, -0.010, 0);
+    tSeg2.castShadow = true;
+    thumbJ2.add(tSeg2);
+  });
+
+  // -----------------------------------------------------
+  // E. CELANA PANJANG & SEPATU SNEAKERS
+  // -----------------------------------------------------
+  const pelvis = createLoftedLimb([
+    { pos: [0, 0.765, -0.012], rx: 0.160, rz: 0.112 },
+    { pos: [0, 0.820, -0.010], rx: 0.166, rz: 0.116 },
+    { pos: [0, 0.890, -0.008], rx: 0.162, rz: 0.112 }
+  ], 40, pantsMat, true);
+  character.add(pelvis);
+
+  [-1, 1].forEach((side) => {
+    const legX = side * 0.092;
+
+    const leg = createLoftedLimb([
+      { pos: [legX, 0.102, 0.002], rx: 0.060, rz: 0.063 },
+      { pos: [legX, 0.128, 0.002], rx: 0.064, rz: 0.067 },
+      { pos: [legX, 0.132, 0.002], rx: 0.059, rz: 0.062 },
+      { pos: [legX, 0.285, -0.004], rx: 0.064, rz: 0.069 },
+      { pos: [legX, 0.455,  0.004], rx: 0.067, rz: 0.070 },
+      { pos: [legX, 0.640,  0.001], rx: 0.079, rz: 0.084 },
+      { pos: [legX * 0.94, 0.810, -0.008], rx: 0.086, rz: 0.095 }
+    ], 32, pantsMat, true);
+    character.add(leg);
+
+    const shoeGroup = new THREE.Group();
+    shoeGroup.position.set(legX, 0, 0.025);
+    shoeGroup.rotation.y = side * 0.055;
+    character.add(shoeGroup);
+
+    const soleGeo = new THREE.CapsuleGeometry(0.049, 0.116, 14, 24);
+    soleGeo.rotateX(Math.PI / 2);
+    soleGeo.scale(1.05, 0.34, 1.0);
+    const sole = new THREE.Mesh(soleGeo, shoeSoleMat);
+    sole.position.set(0, 0.017, 0.016);
+    sole.castShadow = true;
+    shoeGroup.add(sole);
+
+    const upperGeo = new THREE.CapsuleGeometry(0.0465, 0.104, 16, 24);
+    upperGeo.rotateX(Math.PI / 2);
+    upperGeo.scale(1.02, 0.72, 1.0);
+    const upper = new THREE.Mesh(upperGeo, shoeUpperMat);
+    upper.position.set(0, 0.047, 0.014);
+    upper.castShadow = true;
+    shoeGroup.add(upper);
+
+    const heel = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.046, 0.049, 0.052, 22, 1, false, Math.PI * 0.55, Math.PI * 0.9),
+      shoeUpperMat
+    );
+    heel.position.set(0, 0.056, -0.030);
+    shoeGroup.add(heel);
+
+    const collarShoe = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.047, 0.051, 0.068, 24),
+      shoeUpperMat
+    );
+    collarShoe.position.set(0, 0.082, -0.024);
+    shoeGroup.add(collarShoe);
+
+    const tongue = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.022, 0.032, 8, 12),
+      shoeUpperMat
+    );
+    tongue.position.set(0, 0.080, 0.008);
+    tongue.rotation.x = -0.35;
+    tongue.scale.set(1.15, 1, 0.35);
+    shoeGroup.add(tongue);
+
+    for (let l = 0; l < 3; l++) {
+      const zPos = 0.020 + l * 0.016;
+      const yPos = 0.075 - l * 0.0085;
+      [-1, 1].forEach((diag) => {
+        const lace = new THREE.Mesh(
+          new THREE.CapsuleGeometry(0.0024, 0.034, 4, 8),
+          shoeSoleMat
+        );
+        lace.rotation.z = Math.PI / 2;
+        lace.rotation.y = diag * 0.28;
+        lace.rotation.x = 0.35;
+        lace.position.set(0, yPos, zPos);
+        shoeGroup.add(lace);
+      });
+    }
+  });
+
+  // =====================================================
+  // ANIMASI IDLE (napas + kedipan), fungsi murni dari waktu t (detik)
+  // =====================================================
+  function update(t) {
+    const breath = Math.sin(t * 1.5);
+    torsoGroup.scale.y = 1 + breath * 0.003;
+    torsoGroup.scale.z = 1 + breath * 0.005;
+    headGroup.position.y = HEAD_Y + breath * 0.002;
+
+    // kedipan acak tapi deterministik: satu kedipan per siklus 3,6 detik
+    const cycle = 3.6;
+    const k = Math.floor(t / cycle);
+    const start = k * cycle + 2.2 + blinkHash(k) * 1.2;
+    const dur = 0.16;
+    const e = t - start;
+    const blink = e >= 0 && e < dur ? Math.sin((e / dur) * Math.PI) : 0;
+    const lid = -0.78 + blink * 0.85;
+    eyelids.forEach((l) => { l.rotation.x = lid; });
+  }
+
+  return { group: character, update, parts: { headGroup, torsoGroup, eyelids } };
+}
